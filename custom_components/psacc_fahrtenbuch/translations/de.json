@@ -20,7 +20,8 @@
           "titel": "Name (Gerät, Präfix der Entity-IDs)",
           "kapazitaet_kwh": "Angenommene nutzbare Akkukapazität",
           "scan_interval": "Abfrageintervall",
-          "wakeup_stuendlich": "Wakeup stündlich",
+          "wakeup_stuendlich": "Automatisch wecken",
+          "wakeup_schwelle_min": "Automatisch wecken, wenn Cloud-Daten älter als (Minuten, 15-60)",
           "geocoding": "Orte per Nominatim auflösen",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -41,7 +42,8 @@
         "title": "Optionen",
         "data": {
           "scan_interval": "Abfrageintervall",
-          "wakeup_stuendlich": "Wakeup stündlich",
+          "wakeup_stuendlich": "Automatisch wecken",
+          "wakeup_schwelle_min": "Automatisch wecken, wenn Cloud-Daten älter als (Minuten, 15-60)",
           "geocoding": "Orte per Nominatim auflösen",
           "user_agent": "User-Agent (Nominatim)"
         }

@@ -237,16 +237,46 @@ async def test_no_position_unknown_place(hass, setup, psacc):
 
 
 # --- Wakeup ------------------------------------------------------------------
-async def test_hourly_wakeup(hass, setup, psacc, freezer):
+async def _hourly(hass, freezer, at):
+    freezer.move_to(at)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+
+async def test_wakeup_only_when_cloud_data_older_than_threshold(hass, setup, psacc, freezer):
     assert psacc.calls("/wakeup/") == []
-    freezer.move_to("2026-01-01 13:00:00+00:00")
-    async_fire_time_changed(hass, dt_util.utcnow())
-    await hass.async_block_till_done()
+    await _hourly(hass, freezer, "2026-01-01 12:25:00+00:00")  # Daten 12:00 -> 25 min alt, Schwelle 30
+    assert psacc.calls("/wakeup/") == []
+    await _hourly(hass, freezer, "2026-01-01 12:35:00+00:00")  # 35 min alt
     assert len(psacc.calls("/wakeup/")) == 1
-    freezer.move_to("2026-01-01 14:00:00+00:00")
-    async_fire_time_changed(hass, dt_util.utcnow())
-    await hass.async_block_till_done()
+    await _hourly(hass, freezer, "2026-01-01 13:00:00+00:00")  # Daten weiter alt, aber Abkuehlzeit (25 min < 30)
+    assert len(psacc.calls("/wakeup/")) == 1
+    await _hourly(hass, freezer, "2026-01-01 13:05:00+00:00")  # 30 min seit Versuch
     assert len(psacc.calls("/wakeup/")) == 2
+
+
+async def test_wakeup_threshold_option(hass, entry, psacc, freezer):
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "wakeup_schwelle_min": 45})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _hourly(hass, freezer, "2026-01-01 12:40:00+00:00")  # 40 min < 45
+    assert psacc.calls("/wakeup/") == []
+    await _hourly(hass, freezer, "2026-01-01 12:50:00+00:00")
+    assert len(psacc.calls("/wakeup/")) == 1
+
+
+async def test_hourly_wakeup_skipped_while_charging(hass, setup, psacc, freezer):
+    psacc.info["energy"][0]["charging"]["status"] = "InProgress"
+    await setup.runtime_data.coordinator.async_refresh()
+    await _hourly(hass, freezer, "2026-01-01 15:00:00+00:00")  # Daten alt, aber laedt
+    assert psacc.calls("/wakeup/") == []
+
+
+async def test_hourly_wakeup_rate_limit_only_warns(hass, setup, psacc, freezer, caplog):
+    psacc.wakeup_error = True
+    await _hourly(hass, freezer, "2026-01-01 15:00:00+00:00")
+    assert len(psacc.calls("/wakeup/")) == 1
+    assert "Rate limit exceeded for wakeup" in caplog.text
 
 
 async def test_no_hourly_wakeup_when_disabled(hass, entry, psacc, freezer):
@@ -269,10 +299,16 @@ async def test_no_wakeup_at_charge_end(hass, entry, psacc):
     assert psacc.calls("/wakeup/") == []
 
 
-async def test_wakeup_failure_is_not_fatal(hass, setup, psacc):
-    psacc.wakeup_fail = True
-    await hass.services.async_call("psacc_fahrtenbuch", "wakeup", {}, blocking=True)
-    assert len(psacc.calls("/wakeup/")) == 1
+async def test_wakeup_failure_is_visible_not_fatal(hass, setup, psacc):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+    for flag in ("wakeup_fail", "wakeup_error"):  # HTTP-Fehler und 200 mit {"error": ...}
+        setattr(psacc, flag, True)
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call("psacc_fahrtenbuch", "wakeup", {}, blocking=True)
+        setattr(psacc, flag, False)
+    assert len(psacc.calls("/wakeup/")) == 2
+    await hass.services.async_call("psacc_fahrtenbuch", "wakeup", {}, blocking=True)  # danach wieder ok
 
 
 async def test_unload_cancels_listeners(hass, setup, psacc, freezer):

@@ -20,7 +20,8 @@
           "titel": "Name (device, entity ID prefix)",
           "kapazitaet_kwh": "Assumed usable battery capacity",
           "scan_interval": "Polling interval",
-          "wakeup_stuendlich": "Hourly wakeup",
+          "wakeup_stuendlich": "Wake automatically",
+          "wakeup_schwelle_min": "Wake automatically when cloud data is older than (minutes, 15-60)",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -41,7 +42,8 @@
         "title": "Options",
         "data": {
           "scan_interval": "Polling interval",
-          "wakeup_stuendlich": "Hourly wakeup",
+          "wakeup_stuendlich": "Wake automatically",
+          "wakeup_schwelle_min": "Wake automatically when cloud data is older than (minutes, 15-60)",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }

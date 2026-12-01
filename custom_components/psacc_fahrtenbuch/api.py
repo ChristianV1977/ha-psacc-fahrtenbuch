@@ -58,7 +58,10 @@ class PsaccClient:
         return await self._get("/charge_control", {"vin": self.vin, **params}) or {}
 
     async def wakeup(self) -> None:
-        await self._get(f"/wakeup/{self._v}")
+        # psacc antwortet auch bei Rate-Limit mit HTTP 200 und {"error": ...}
+        data = await self._get(f"/wakeup/{self._v}")
+        if isinstance(data, dict) and data.get("error"):
+            raise PsaccError(str(data["error"])[:200])
 
     async def horn(self, count: int = 3) -> None:
         await self._get(f"/horn/{self._v}/{count}")
