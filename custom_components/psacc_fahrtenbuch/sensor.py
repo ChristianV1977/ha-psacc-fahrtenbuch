@@ -68,6 +68,15 @@ class CarSensor(CarEntity, SensorEntity):
     def native_value(self) -> Any:
         return self.p.get(self.entity_description.key)
 
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        if self.entity_description.key == "laderate" and self.p.get("laderate_quelle"):
+            attrs = {"quelle": self.p["laderate_quelle"]}
+            if self.p.get("laderate_basis_min") is not None:
+                attrs["basis_minuten"] = self.p["laderate_basis_min"]
+            return attrs
+        return None
+
 
 class BookSensor(BookEntity, SensorEntity):
     # Fahrtenliste enthaelt Orte und Hinweistexte -> nie in Recorder/Verlauf

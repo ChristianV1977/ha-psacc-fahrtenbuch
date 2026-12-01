@@ -353,3 +353,17 @@ async def test_no_cc_poll_while_charging(hass, setup, psacc):
     n = len(psacc.calls("/charge_control"))
     await coord.async_refresh()
     assert len(psacc.calls("/charge_control")) == n
+
+
+async def test_laderate_fallback_entity(hass, setup, psacc):
+    coord = setup.runtime_data.coordinator
+    info = psacc.info["energy"][0]
+    info["charging"].update({"status": "InProgress", "charging_rate": None})
+    info["updated_at"] = "2026-01-01 12:00:00+00:00"
+    await coord.async_refresh()
+    info["autonomy"] = info["autonomy"] + 6
+    info["updated_at"] = "2026-01-01 12:30:00+00:00"
+    await coord.async_refresh()
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.mokka_laderate")
+    assert st.state == "12.0" and st.attributes["quelle"] == "berechnet" and st.attributes["basis_minuten"] == 30

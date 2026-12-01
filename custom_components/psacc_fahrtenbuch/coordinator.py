@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import PsaccClient, PsaccError
 from .const import CHARGE_CONTROL_INTERVAL, DOMAIN, SOH_INTERVAL
+from .laderate import ChargeRateTracker
 from .parse import parse_info
 from .precond import PrecondTracker, merge_log, parse_log
 
@@ -31,6 +32,7 @@ class PsaccCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._soh_at = 0.0
         self._cc_at = 0.0
         self.precond = PrecondTracker()
+        self.rate = ChargeRateTracker()
         self.precond_log: list[dict] = []
         self._plog_store: Store[dict[str, Any]] = Store(hass, 1, f"psacc_fahrtenbuch.{entry.entry_id}.precond_log")
         self._plog_timers: list = []
@@ -95,6 +97,9 @@ class PsaccCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         parsed = parse_info(info)
         parsed.update(self.precond.update(
             parsed.get("vorklimatisierung_status"), parsed.get("vorklimatisierung_fehler"), dt_util.utcnow()))
+        parsed.update(self.rate.update(
+            parsed.get("ladestatus"), parsed.get("laderate"), parsed.get("reichweite"), parsed.get("soc"),
+            parsed.get("letztes_update")))
         parsed["soh"] = _int(self._soh.get("soh"))
         parsed["ladelimit"] = _int(self._cc.get("percentage_threshold"))
         parsed["naechste_stoppzeit"] = self._cc.get("_next_stop_hour")
