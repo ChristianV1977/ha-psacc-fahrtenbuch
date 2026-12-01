@@ -70,6 +70,7 @@ if HAVE_HA:
             m.get(f"{BASE}/battery/soh/{VIN}", side_effect=self._h(lambda: self.soh))
             m.get(f"{BASE}/charge_control", side_effect=self._h(lambda: self.charge_control))
             self.wakeup_fail = False
+            self.wakeup_error = False
             m.get(f"{BASE}/wakeup/{VIN}", side_effect=self._wakeup)
             for cmd in ("horn", "lights", "lock_door", "preconditioning"):
                 m.get(f"{BASE}/{cmd}/{VIN}", side_effect=self._h(lambda: {"ok": True}))
@@ -87,6 +88,8 @@ if HAVE_HA:
         async def _wakeup(self, method, url, data):
             if self.wakeup_fail:
                 return AiohttpClientMockResponse(method, url, status=500)
+            if self.wakeup_error:
+                return AiohttpClientMockResponse(method, url, json={"error": "Rate limit exceeded for wakeup"})
             return AiohttpClientMockResponse(method, url, json={"ok": True})
 
         async def _geo(self, method, url, data):

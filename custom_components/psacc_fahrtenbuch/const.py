@@ -32,6 +32,7 @@ DEFAULT_USER_AGENT = "ha-psacc-fahrtenbuch (Home Assistant custom integration)"
 SOH_INTERVAL = 3600  # s
 CHARGE_CONTROL_INTERVAL = 900  # s
 SOC_RESYNC_DELAY = 90  # s nach Zuendung: SoC-Startwert nachreichen
+WAKEUP_STALE_SECONDS = 3600  # stuendlicher Wakeup nur bei Cloud-Daten aelter als 60 min
 FRESH_SECONDS = 1800  # Cloud-Daten aelter als 30 min -> Hinweis
 GEOCODE_MIN_INTERVAL = 1.0  # s, Nominatim-Nutzungsrichtlinie
 

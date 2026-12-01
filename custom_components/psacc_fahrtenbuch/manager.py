@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import PsaccError
 from .const import (
+    WAKEUP_STALE_SECONDS,
     CONF_GEOCODE, CONF_USER_AGENT, CONF_WAKEUP_HOURLY, CONF_CAPACITY,
     DEFAULT_CAPACITY, DEFAULT_USER_AGENT, EVENT_TRIP, GEOCODE_MIN_INTERVAL, SIGNAL_VIEWS, SOC_RESYNC_DELAY,
 )
@@ -159,14 +160,30 @@ class Manager:
 
     # --- Wakeup ----------------------------------------------------------
     async def async_wakeup(self) -> None:
+        """Button/Service: Fehler (auch Rate-Limit-Antwort) als HomeAssistantError sichtbar machen."""
         try:
             await self.coordinator.client.wakeup()
         except PsaccError as err:
             _LOGGER.warning("Wakeup fehlgeschlagen: %s", err)
+            raise HomeAssistantError(f"Wakeup fehlgeschlagen: {err}") from None
+
+    async def _async_hourly_wakeup(self) -> None:
+        p = (self.coordinator.data or {}).get("p", {})
+        lu = p.get("letztes_update")
+        if p.get("ladestatus") == "in_progress":
+            _LOGGER.debug("Stuendlicher Wakeup uebersprungen: Fahrzeug laedt (psacc weckt selbst)")
+            return
+        if lu is not None and (dt_util.now() - lu).total_seconds() <= WAKEUP_STALE_SECONDS:
+            _LOGGER.debug("Stuendlicher Wakeup uebersprungen: Cloud-Daten juenger als 60 min")
+            return
+        try:
+            await self.async_wakeup()
+        except HomeAssistantError:
+            pass  # bereits als Warnung geloggt
 
     @callback
     def _wakeup_cb(self, _now: datetime) -> None:
-        self.hass.async_create_task(self.async_wakeup())
+        self.hass.async_create_task(self._async_hourly_wakeup())
 
     # --- Fahrterkennung ----------------------------------------------------
     @callback
