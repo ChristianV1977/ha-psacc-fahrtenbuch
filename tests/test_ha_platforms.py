@@ -56,7 +56,7 @@ EXPECTED = {
     "text.mokka_fahrtenbuch_hinweis": "",
     "time.mokka_ladezeit": STATE_UNKNOWN,
 }
-ENABLED_BUTTONS = ["button.mokka_fahrtenbuch_aktueller_monat",
+ENABLED_BUTTONS = ["button.mokka_wakeup", "button.mokka_fahrtenbuch_aktueller_monat",
                    "button.mokka_fahrtenbuch_hinweis_speichern"]
 DISABLED_BUTTONS = ["button.mokka_hupe", "button.mokka_lichter",
                     "button.mokka_turen_verriegeln", "button.mokka_turen_entriegeln"]
@@ -134,8 +134,9 @@ async def test_charge_time_time(hass, setup, psacc):
     assert hass.states.get("time.mokka_ladezeit").state == "06:30:00"
 
 
-async def test_enabled_horn_and_no_wakeup_button(hass, setup, psacc):
-    assert hass.states.get("button.mokka_wakeup") is None
+async def test_enabled_button_wakeup_and_enabled_horn(hass, setup, psacc):
+    await hass.services.async_call("button", "press", {"entity_id": "button.mokka_wakeup"}, blocking=True)
+    assert len(psacc.calls("/wakeup/")) == 1
     reg = er.async_get(hass)
     reg.async_update_entity("button.mokka_hupe", disabled_by=None)
     reg.async_update_entity("button.mokka_lichter", disabled_by=None)

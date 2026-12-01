@@ -10,6 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     c, m = rt.coordinator, rt.manager
     cl = c.client
     async_add_entities([
+        CarButton(entry, c, "wakeup", m.async_wakeup, True),
         # Hupe, Lichter, Tueren: bewusst standardmaessig deaktiviert (reale Fahrzeugaktion)
         CarButton(entry, c, "hupe", lambda: cl.horn(3), False),
         CarButton(entry, c, "lichter", lambda: cl.lights(10), False),

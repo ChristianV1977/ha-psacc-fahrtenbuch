@@ -130,7 +130,7 @@ if HAVE_HA:
         e = MockConfigEntry(
             domain=DOMAIN, title="Mokka", unique_id=VIN,
             data={"url": BASE, "vin": VIN},
-            options={"scan_interval": 20, "geocoding": True,
+            options={"scan_interval": 20, "wakeup_stuendlich": True, "geocoding": True,
                      "user_agent": "test-agent/1.0", "kapazitaet_kwh": 50.0},
         )
         e.add_to_hass(hass)

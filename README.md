@@ -2,7 +2,7 @@
 
 Home-Assistant-Custom-Integration für Fahrzeuge (Opel/Peugeot/Citroën/DS/Vauxhall), die über das Add-on **PSA Car Controller** (psacc) angebunden sind. Sie ersetzt YAML-REST-Sensoren, REST-Commands, Shell-Commands und Helper durch **eine** Integration und führt ein **Fahrtenbuch** (SQLite) mit Monats-/Gesamtauswertung. Alle Daten bleiben lokal, es gibt keine Cloud außer der des Add-ons und optional Nominatim für Ortsnamen.
 
-*English: HA custom integration on top of the PSA Car Controller add-on: vehicle sensors, remote buttons, charge limit and a local SQLite trip logbook (ignition-based trip detection, consumption from SoC difference, monthly/overall statistics, notes per trip). No shell commands needed.*
+*English: HA custom integration on top of the PSA Car Controller add-on: vehicle sensors, remote buttons, charge limit, hourly wakeup and a local SQLite trip logbook (ignition-based trip detection, consumption from SoC difference, monthly/overall statistics, notes per trip). No shell commands needed.*
 
 ## Installation
 
@@ -12,13 +12,13 @@ Danach: Einstellungen > Geräte & Dienste > Integration hinzufügen > "PSA Car C
 
 ## Funktionen
 
-- **Sensoren** (Abfrage per Koordinator, Standard 20 s; SOH stündlich, Ladesteuerung alle 15 min, nicht während des Ladens; nur Cache-Lesezugriffe): Batterie-SOC, Reichweite, Kilometerstand, Spannung, SOH, Außentemperatur, Umgebungslicht, Zündung, Geschwindigkeit, Türen, Lademodus, -rate, -status, verbleibende Ladezeit, Vorklimatisierung (Status/Fehler sowie abgeleitet Zustand `aus/angefordert/laeuft/beendet/nicht_gestartet/fehlgeschlagen`, Restlaufzeit in Minuten und die letzten Antworten aus dem Add-on-Log als Diagnose-Sensor, siehe unten), letztes Cloud-Update (Zeitstempel), nächste Stoppzeit. Dazu Binärsensoren (angesteckt, in Bewegung, Cloud-Daten aktuell, Fahrt aktiv) und ein `device_tracker` (Standort).
-- **Steuerung:** Schalter Vorklimatisierung, `number` Ladelimit, `time` Ladezeit. Hupe, Lichter, Türen ver-/entriegeln sind als Buttons vorhanden, aber standardmäßig **deaktiviert** (reale Fahrzeugaktion). Laden starten/stoppen ist bewusst nicht enthalten.
-- **Kein Wakeup:** Die Integration liest nur den psacc-Cache (`get_vehicleinfo?from_cache=1`) und weckt das Fahrzeug nie (ab 1.0.13; Button, Service und Optionen für Wakeup entfallen). Das Wecken übernimmt die PSACC-Ladesteuerung bzw. die Mokka-Integration.
+- **Sensoren** (Abfrage per Koordinator, Standard 20 s; SOH stündlich, Ladesteuerung alle 15 min, nicht während des Ladens; nur Cache-Lesezugriffe, `charge_control` ohne `always_check`): Batterie-SOC, Reichweite, Kilometerstand, Spannung, SOH, Außentemperatur, Umgebungslicht, Zündung, Geschwindigkeit, Türen, Lademodus, -rate, -status, verbleibende Ladezeit, Vorklimatisierung (Status/Fehler sowie abgeleitet Zustand `aus/angefordert/laeuft/beendet/nicht_gestartet/fehlgeschlagen`, Restlaufzeit in Minuten und die letzten Antworten aus dem Add-on-Log als Diagnose-Sensor, siehe unten), letztes Cloud-Update (Zeitstempel), nächste Stoppzeit. Dazu Binärsensoren (angesteckt, in Bewegung, Cloud-Daten aktuell, Fahrt aktiv) und ein `device_tracker` (Standort).
+- **Steuerung:** Button Wakeup, Schalter Vorklimatisierung, `number` Ladelimit, `time` Ladezeit. Hupe, Lichter, Türen ver-/entriegeln sind als Buttons vorhanden, aber standardmäßig **deaktiviert** (reale Fahrzeugaktion). Laden starten/stoppen ist bewusst nicht enthalten.
+- **Wakeup:** stündlich zur vollen Stunde (Option, Standard an) und per Button/Service `wakeup`. Ein Wecken bei Ladeende gibt es seit 1.0.14 nicht mehr. Alle periodischen Lesezugriffe nutzen nur den psacc-Cache (`get_vehicleinfo?from_cache=1`).
 - **Fahrtenbuch:** Fahrtbeginn bei Zündung `StartUp`, Ende bei `Stop`. Erfasst Zeiten (PSA-Zeitstempel, lokal), Orte, Distanz, Dauer, Ø-Geschwindigkeit, Verbrauch = (SoC-Start − SoC-Ende)/100 × Akkukapazität (nur bei SoC-Abfall, sonst 0 und Markierung "SoC Anstieg"), Hinweis "Cloud-Daten evtl. veraltet" (Daten > 30 min) und "Kilometerstand-Anomalie ignoriert". 90 s nach Fahrtbeginn wird der SoC-Startwert korrigiert, falls die Cloud inzwischen frischer ist. Orte: Zone (z. B. "Zuhause") hat Vorrang, sonst Nominatim (max. 1 Anfrage/s, eigener User-Agent, abschaltbar). Die laufende Fahrt überlebt einen HA-Neustart.
 - **Auswertung:** Sensoren für Monat (gewählt) und Gesamt (Fahrten, km, kWh, kWh/100 km, kWh/Fahrt); Auswahl über `select` Monat, `number` Jahr, Button "aktueller Monat". Fahrtenliste als Attribut `trips` am Sensor `…_fahrtenbuch_monat_fahrten`. Monats-Cache nur für abgeschlossene Monate, wird bei Nachträgen verworfen.
 - **Hinweis je Fahrt:** `number` Bearbeiten-ID wählt die Fahrt und füllt `text` Hinweis vor; Button "Hinweis speichern" schreibt.
-- **Services:** `hinweis_setzen`, `soc_anstieg_setzen`, `fahrten_abfragen` (Antwortdaten, Monat oder gesamt), `fahrt_hinzufuegen`, `auswahl_setzen`. Event `psacc_fahrtenbuch_fahrt_erfasst` (ID, km, kWh).
+- **Services:** `hinweis_setzen`, `soc_anstieg_setzen`, `fahrten_abfragen` (Antwortdaten, Monat oder gesamt), `fahrt_hinzufuegen`, `auswahl_setzen`, `wakeup`. Event `psacc_fahrtenbuch_fahrt_erfasst` (ID, km, kWh).
 
 ## Daten und Migration
 
