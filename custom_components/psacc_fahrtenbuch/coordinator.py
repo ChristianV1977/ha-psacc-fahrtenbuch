@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator gegen psacc: Fahrzeugdaten (schnell), SOH (stuendlich), Ladesteuerung (minuetlich)."""
+"""DataUpdateCoordinator gegen psacc: Fahrzeugdaten (schnell), SOH (stuendlich), Ladesteuerung (alle 15 min, nicht beim Laden)."""
 from __future__ import annotations
 
 import logging
@@ -84,7 +84,9 @@ class PsaccCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._soh_at = now
             except PsaccError:
                 _LOGGER.debug("SOH-Abfrage fehlgeschlagen")
-        if now - self._cc_at >= CHARGE_CONTROL_INTERVAL:
+        # waehrend des Ladens nicht abfragen (psacc-Ladesteuerung arbeitet dann selbst)
+        charging = (self.data or {}).get("p", {}).get("ladestatus") == "in_progress"
+        if now - self._cc_at >= CHARGE_CONTROL_INTERVAL and not charging:
             try:
                 self._cc = await self.client.charge_control()
                 self._cc_at = now

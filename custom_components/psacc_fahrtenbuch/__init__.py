@@ -96,9 +96,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def auswahl_setzen(call: ServiceCall) -> None:
         await _manager(hass).async_set_selection(call.data.get("jahr"), call.data.get("monat"))
 
-    async def wakeup(call: ServiceCall) -> None:
-        await _manager(hass).async_wakeup()
-
     reg = hass.services.async_register
     reg(DOMAIN, "hinweis_setzen", hinweis_setzen, vol.Schema({
         vol.Required("fahrt_id"): vol.Coerce(int), vol.Required("hinweis"): cv.string}))
@@ -110,7 +107,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     reg(DOMAIN, "fahrt_hinzufuegen", fahrt_hinzufuegen, _TRIP_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     reg(DOMAIN, "auswahl_setzen", auswahl_setzen, vol.Schema({
         vol.Optional("jahr"): vol.Coerce(int), vol.Optional("monat"): vol.All(vol.Coerce(int), vol.Range(1, 12))}))
-    reg(DOMAIN, "wakeup", wakeup, vol.Schema({}))
     await _async_register_frontend(hass)
     return True
 

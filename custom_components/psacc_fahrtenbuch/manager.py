@@ -1,4 +1,4 @@
-"""Fahrtenbuch-Engine: Zuendungserkennung, Ortsaufloesung, Persistenz, Wakeup, Auswahl/Hinweis-Bearbeitung."""
+"""Fahrtenbuch-Engine: Zuendungserkennung, Ortsaufloesung, Persistenz, Auswahl/Hinweis-Bearbeitung."""
 from __future__ import annotations
 
 import asyncio
@@ -8,17 +8,16 @@ from typing import Any, Callable
 
 from homeassistant.components.zone import ENTITY_ID_HOME, async_active_zone
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_change
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .api import PsaccError
 from .const import (
-    CONF_GEOCODE, CONF_USER_AGENT, CONF_WAKEUP_CHARGE_ENTITY, CONF_WAKEUP_HOURLY, CONF_CAPACITY,
+    CONF_GEOCODE, CONF_USER_AGENT, CONF_CAPACITY,
     DEFAULT_CAPACITY, DEFAULT_USER_AGENT, EVENT_TRIP, GEOCODE_MIN_INTERVAL, SIGNAL_VIEWS, SOC_RESYNC_DELAY,
 )
 from .coordinator import PsaccCoordinator
@@ -70,11 +69,6 @@ class Manager:
         if self.active and self._prev_ign == "Stop":
             # Fahrt endete waehrend HA nicht lief: sonst bliebe sie aktiv und verschmilzt mit der naechsten
             self.hass.async_create_task(self._end())
-        opts = self.entry.options
-        if opts.get(CONF_WAKEUP_HOURLY, True):
-            self._unsub.append(async_track_time_change(self.hass, self._wakeup_cb, minute=0, second=0))
-        if ent := opts.get(CONF_WAKEUP_CHARGE_ENTITY):
-            self._unsub.append(async_track_state_change_event(self.hass, [ent], self._charge_cb))
         # taeglich: Monatsansicht/Gesamt neu (Monatswechsel)
         self._unsub.append(async_track_time_change(self.hass, self._midnight_cb, hour=0, minute=5, second=0))
 
@@ -158,23 +152,6 @@ class Manager:
         trip_id = await self.hass.async_add_executor_job(self.db.insert_trip, rec)
         await self.async_refresh_views()
         return trip_id
-
-    # --- Wakeup ----------------------------------------------------------
-    async def async_wakeup(self) -> None:
-        try:
-            await self.coordinator.client.wakeup()
-        except PsaccError as err:
-            _LOGGER.warning("Wakeup fehlgeschlagen: %s", err)
-
-    @callback
-    def _wakeup_cb(self, _now: datetime) -> None:
-        self.hass.async_create_task(self.async_wakeup())
-
-    @callback
-    def _charge_cb(self, event: Event) -> None:
-        old, new = event.data.get("old_state"), event.data.get("new_state")
-        if old and new and old.state == "on" and new.state == "off":
-            self.hass.async_create_task(self.async_wakeup())  # Ladeende: Cloud neu synchronisieren
 
     # --- Fahrterkennung ----------------------------------------------------
     @callback

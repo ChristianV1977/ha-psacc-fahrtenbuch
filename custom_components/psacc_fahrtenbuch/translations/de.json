@@ -20,8 +20,6 @@
           "titel": "Name (Gerät, Präfix der Entity-IDs)",
           "kapazitaet_kwh": "Angenommene nutzbare Akkukapazität",
           "scan_interval": "Abfrageintervall",
-          "wakeup_stuendlich": "Wakeup stündlich",
-          "wakeup_bei_ladeende_entity": "Wakeup bei Ladeende (Binärsensor 'lädt', optional)",
           "geocoding": "Orte per Nominatim auflösen",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -42,8 +40,6 @@
         "title": "Optionen",
         "data": {
           "scan_interval": "Abfrageintervall",
-          "wakeup_stuendlich": "Wakeup stündlich",
-          "wakeup_bei_ladeende_entity": "Wakeup bei Ladeende (Binärsensor 'lädt', optional)",
           "geocoding": "Orte per Nominatim auflösen",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -198,9 +194,6 @@
       }
     },
     "button": {
-      "wakeup": {
-        "name": "Wakeup"
-      },
       "hupe": {
         "name": "Hupe"
       },
@@ -275,10 +268,6 @@
     "auswahl_setzen": {
       "name": "Auswahl setzen",
       "description": "Setzt Monat/Jahr der Fahrtenbuch-Ansicht."
-    },
-    "wakeup": {
-      "name": "Wakeup",
-      "description": "Weckt das Fahrzeug über psacc."
     }
   }
 }
