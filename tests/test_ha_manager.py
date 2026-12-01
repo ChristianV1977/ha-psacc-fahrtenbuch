@@ -1,4 +1,4 @@
-"""Fahrtenbuch-Engine (manager.py): Zuendungserkennung, Persistenz, Geocoding."""
+"""Fahrtenbuch-Engine (manager.py): Zuendungserkennung, Persistenz, Geocoding, Wakeup."""
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -236,6 +236,44 @@ async def test_no_position_unknown_place(hass, setup, psacc):
     assert psacc.geo_calls == []
 
 
+# --- Wakeup ------------------------------------------------------------------
+async def test_hourly_wakeup(hass, setup, psacc, freezer):
+    assert psacc.calls("/wakeup/") == []
+    freezer.move_to("2026-01-01 13:00:00+00:00")
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert len(psacc.calls("/wakeup/")) == 1
+    freezer.move_to("2026-01-01 14:00:00+00:00")
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert len(psacc.calls("/wakeup/")) == 2
+
+
+async def test_no_hourly_wakeup_when_disabled(hass, entry, psacc, freezer):
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "wakeup_stuendlich": False})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    freezer.move_to("2026-01-01 13:00:00+00:00")
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert psacc.calls("/wakeup/") == []
+
+
+async def test_no_wakeup_at_charge_end(hass, entry, psacc):
+    hass.states.async_set("binary_sensor.wallbox_laedt", "on")
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "wakeup_stuendlich": False, "wakeup_bei_ladeende_entity": "binary_sensor.wallbox_laedt"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.states.async_set("binary_sensor.wallbox_laedt", "off")  # alte Option wird ignoriert
+    await hass.async_block_till_done()
+    assert psacc.calls("/wakeup/") == []
+
+
+async def test_wakeup_failure_is_not_fatal(hass, setup, psacc):
+    psacc.wakeup_fail = True
+    await hass.services.async_call("psacc_fahrtenbuch", "wakeup", {}, blocking=True)
+    assert len(psacc.calls("/wakeup/")) == 1
+
 
 async def test_unload_cancels_listeners(hass, setup, psacc, freezer):
     await hass.config_entries.async_unload(setup.entry_id)
@@ -263,14 +301,14 @@ async def test_vehicleinfo_uses_cache_parameter(hass, setup, psacc):
     assert all("from_cache=1" in str(c[1]) for c in psacc.calls("/get_vehicleinfo/"))
 
 
-# --- Kein Wecken durch periodische Abfragen (1.0.13) ----------------------------
-async def test_no_always_check_and_no_wakeup_polling(hass, setup, psacc):
+# --- Nur Cache-Lesezugriffe (1.0.14) ---------------------------------------------
+async def test_no_always_check_param(hass, setup, psacc):
     assert psacc.calls("/charge_control")  # initiales Lesen beim Start
     assert not [c for c in psacc.mock.mock_calls if "always_check" in str(c)]
-    assert psacc.calls("/wakeup/") == []
+    assert all("from_cache" in str(c) for c in psacc.calls("/get_vehicleinfo"))
 
 
-async def test_no_cc_poll_while_charging_and_never_wakeup(hass, setup, psacc, freezer):
+async def test_no_cc_poll_while_charging(hass, setup, psacc):
     psacc.info["energy"][0]["charging"]["status"] = "InProgress"
     coord = setup.runtime_data.coordinator
     await coord.async_refresh()
@@ -279,7 +317,3 @@ async def test_no_cc_poll_while_charging_and_never_wakeup(hass, setup, psacc, fr
     n = len(psacc.calls("/charge_control"))
     await coord.async_refresh()
     assert len(psacc.calls("/charge_control")) == n
-    freezer.move_to("2026-01-01 13:00:00+00:00")
-    async_fire_time_changed(hass, dt_util.utcnow())
-    await hass.async_block_till_done()
-    assert psacc.calls("/wakeup/") == []

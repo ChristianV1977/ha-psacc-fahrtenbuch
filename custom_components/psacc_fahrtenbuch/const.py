@@ -20,6 +20,7 @@ CONF_URL = "url"
 CONF_VIN = "vin"
 CONF_CAPACITY = "kapazitaet_kwh"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_WAKEUP_HOURLY = "wakeup_stuendlich"
 CONF_GEOCODE = "geocoding"
 CONF_USER_AGENT = "user_agent"
 

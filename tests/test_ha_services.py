@@ -109,8 +109,9 @@ async def test_select_and_current_month_button(hass, setup):
     assert hass.states.get("number.mokka_fahrtenbuch_jahr").state == "2026"
 
 
-async def test_no_wakeup_service(hass, setup):
-    assert not hass.services.has_service(DOMAIN, "wakeup")
+async def test_wakeup_service(hass, setup, psacc):
+    await hass.services.async_call(DOMAIN, "wakeup", {}, blocking=True)
+    assert len(psacc.calls("/wakeup/")) == 1
 
 
 async def test_capacity_number_changes_future_calc(hass, setup):

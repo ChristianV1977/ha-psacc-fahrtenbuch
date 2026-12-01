@@ -26,14 +26,14 @@ async def test_full_flow(hass, psacc):
     # Vorschlag fuer den Titel kommt aus dem psacc-Label
     assert [k for k in result["data_schema"].schema if k == "titel"][0].default() == "Mokka-e"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {
-        "titel": "Mokka", "kapazitaet_kwh": 50.0, "scan_interval": 25,
+        "titel": "Mokka", "kapazitaet_kwh": 50.0, "scan_interval": 25, "wakeup_stuendlich": False,
         "geocoding": False, "user_agent": "test-agent/1.0",
     })
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Mokka"
     assert result["data"] == {"url": BASE, "vin": VIN}
     assert result["options"] == {
-        "scan_interval": 25, "geocoding": False,
+        "scan_interval": 25, "wakeup_stuendlich": False, "geocoding": False,
         "user_agent": "test-agent/1.0", "kapazitaet_kwh": 50.0,
     }
     assert isinstance(result["options"]["scan_interval"], int)  # NumberSelector liefert float
@@ -78,14 +78,14 @@ async def test_options_flow_reloads(hass, setup, psacc):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {
-        "scan_interval": 45, "geocoding": False, "user_agent": "neu/2",
+        "scan_interval": 45, "wakeup_stuendlich": False, "geocoding": False, "user_agent": "neu/2",
     })
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     # bestehende Optionen (Kapazitaet) bleiben, neue gelten, Entry wurde neu geladen
     assert entry.options["kapazitaet_kwh"] == 50.0
     assert entry.options["scan_interval"] == 45 and isinstance(entry.options["scan_interval"], int)
-    assert entry.options["user_agent"] == "neu/2"
+    assert entry.options["user_agent"] == "neu/2" and entry.options["wakeup_stuendlich"] is False
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.manager is not first_manager
     assert entry.runtime_data.coordinator.update_interval == timedelta(seconds=45)

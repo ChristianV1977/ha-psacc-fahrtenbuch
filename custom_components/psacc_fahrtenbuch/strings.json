@@ -20,6 +20,7 @@
           "titel": "Name (device, entity ID prefix)",
           "kapazitaet_kwh": "Assumed usable battery capacity",
           "scan_interval": "Polling interval",
+          "wakeup_stuendlich": "Hourly wakeup",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -40,6 +41,7 @@
         "title": "Options",
         "data": {
           "scan_interval": "Polling interval",
+          "wakeup_stuendlich": "Hourly wakeup",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -194,6 +196,9 @@
       }
     },
     "button": {
+      "wakeup": {
+        "name": "Wake up"
+      },
       "hupe": {
         "name": "Horn"
       },
@@ -268,6 +273,10 @@
     "auswahl_setzen": {
       "name": "Set selection",
       "description": "Sets month/year of the logbook view."
+    },
+    "wakeup": {
+      "name": "Wake up",
+      "description": "Wakes the vehicle via psacc."
     }
   }
 }

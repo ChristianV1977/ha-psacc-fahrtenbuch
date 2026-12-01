@@ -31,7 +31,7 @@ E = {
  "binary_sensor": {"angesteckt": ("Angesteckt", "Plugged in"), "in_bewegung": ("In Bewegung", "Moving"),
    "daten_aktuell": ("Cloud-Daten aktuell", "Cloud data fresh"), "fahrt_aktiv": ("Fahrt aktiv", "Trip active")},
  "device_tracker": {"standort": ("Standort", "Location")},
- "button": {"hupe": ("Hupe", "Horn"), "lichter": ("Lichter", "Lights"),
+ "button": {"wakeup": ("Wakeup", "Wake up"), "hupe": ("Hupe", "Horn"), "lichter": ("Lichter", "Lights"),
    "tueren_verriegeln": ("Türen verriegeln", "Lock doors"), "tueren_entriegeln": ("Türen entriegeln", "Unlock doors"),
    "aktueller_monat": ("Fahrtenbuch aktueller Monat", "Logbook current month"), "hinweis_speichern": ("Fahrtenbuch Hinweis speichern", "Logbook save note")},
  "switch": {"vorklimatisierung": ("Vorklimatisierung", "Preconditioning")},
@@ -61,12 +61,12 @@ def flow(de):
        "settings": {"title": t("Einstellungen", "Settings"), "data": {
          "titel": t("Name (Gerät, Präfix der Entity-IDs)", "Name (device, entity ID prefix)"),
          "kapazitaet_kwh": t("Angenommene nutzbare Akkukapazität", "Assumed usable battery capacity"),
-         "scan_interval": t("Abfrageintervall", "Polling interval"),
+         "scan_interval": t("Abfrageintervall", "Polling interval"), "wakeup_stuendlich": t("Wakeup stündlich", "Hourly wakeup"),
          "geocoding": t("Orte per Nominatim auflösen", "Resolve places via Nominatim"), "user_agent": "User-Agent (Nominatim)"}}},
       "error": {"cannot_connect": t("psacc nicht erreichbar.", "Cannot reach psacc."), "no_vehicles": t("psacc meldet kein Fahrzeug.", "psacc reports no vehicle.")},
       "abort": {"already_configured": t("Fahrzeug ist bereits eingerichtet.", "Vehicle already configured."), "single_instance_allowed": t("Nur ein Eintrag möglich.", "Only one entry allowed.")}},
      "options": {"step": {"init": {"title": t("Optionen", "Options"), "data": {
-         "scan_interval": t("Abfrageintervall", "Polling interval"),
+         "scan_interval": t("Abfrageintervall", "Polling interval"), "wakeup_stuendlich": t("Wakeup stündlich", "Hourly wakeup"),
          "geocoding": t("Orte per Nominatim auflösen", "Resolve places via Nominatim"), "user_agent": "User-Agent (Nominatim)"}}}},
      "entity": entities(0 if de else 1),
      "services": {k: {"name": n, "description": dsc} for k, (n, dsc) in {
@@ -74,7 +74,8 @@ def flow(de):
        "soc_anstieg_setzen": (t("SoC-Anstieg setzen", "Set SoC rise flag"), t("Setzt oder löscht die Markierung 'SoC Anstieg'.", "Sets or clears the SoC-rise flag.")),
        "fahrten_abfragen": (t("Fahrten abfragen", "Query trips"), t("Liefert Fahrten und Kennzahlen eines Monats oder die Gesamtsumme.", "Returns trips and totals of a month or overall.")),
        "fahrt_hinzufuegen": (t("Fahrt hinzufügen", "Add trip"), t("Trägt eine Fahrt nach (Rekonstruktion).", "Adds a trip retroactively.")),
-       "auswahl_setzen": (t("Auswahl setzen", "Set selection"), t("Setzt Monat/Jahr der Fahrtenbuch-Ansicht.", "Sets month/year of the logbook view."))}.items()},
+       "auswahl_setzen": (t("Auswahl setzen", "Set selection"), t("Setzt Monat/Jahr der Fahrtenbuch-Ansicht.", "Sets month/year of the logbook view.")),
+       "wakeup": (t("Wakeup", "Wake up"), t("Weckt das Fahrzeug über psacc.", "Wakes the vehicle via psacc."))}.items()},
     }
 (D / "translations").mkdir(exist_ok=True)
 for lang in ("de", "en"):

@@ -57,6 +57,9 @@ class PsaccClient:
         # reiner Lesezugriff ohne Parameter; kein always_check (psacc 3.7.x wertet es nicht aus)
         return await self._get("/charge_control", {"vin": self.vin, **params}) or {}
 
+    async def wakeup(self) -> None:
+        await self._get(f"/wakeup/{self._v}")
+
     async def horn(self, count: int = 3) -> None:
         await self._get(f"/horn/{self._v}/{count}")
 
