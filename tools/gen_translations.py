@@ -8,6 +8,7 @@ E = {
  "sensor": {
   "soc": ("Batterie SOC", "Battery SOC"), "reichweite": ("Reichweite", "Range"),
   "kilometerstand": ("Kilometerstand", "Odometer"), "batteriespannung": ("Batteriespannung", "Battery voltage"),
+  "12v_batterie": ("12V-Batterie", "12V battery"),
   "soh": ("Batterie SOH", "Battery SOH"), "umgebungstemperatur": ("Umgebungstemperatur", "Ambient temperature"),
   "umgebungslicht": ("Umgebungslicht", "Ambient light", {"day": "Tag", "night": "Nacht"}, {"day": "Day", "night": "Night"}),
   "zuendung": ("Zündung", "Ignition"), "geschwindigkeit": ("Geschwindigkeit", "Speed"), "tueren": ("Türen", "Doors"),

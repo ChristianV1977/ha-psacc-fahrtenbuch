@@ -14,7 +14,8 @@ FIX = pathlib.Path(__file__).parent / "fixtures"
 def test_parse_fixture():
     p = parse_info(json.loads((FIX / "vehicleinfo.json").read_text()))
     assert p["soc"] == 53 and p["reichweite"] == 118 and p["kilometerstand"] == 38061.2
-    assert p["batteriespannung"] == 242.0  # Spannung x4 wie bisher
+    assert p["batteriespannung"] == 242.0  # Altwert x4 wie bisher (veraltet)
+    assert p["12v_batterie"] == 60.5  # Rohwert in %
     assert p["zuendung"] == "Stop" and p["ladestatus"] == "disconnected" and p["lademodus"] == "none"
     assert p["angesteckt"] is True and p["umgebungslicht"] == "day"
     assert p["verbleibende_ladezeit"] == 0 and p["letztes_update"].year == 2026
@@ -201,3 +202,77 @@ def test_merge_log_dedupes_and_caps():
     assert merge_log(e, e) == e
     many = [{"zeit": str(i), "art": "log", "code": "", "text": ""} for i in range(50)]
     assert len(merge_log([], many)) == 30 and merge_log([], many)[-1]["zeit"] == "49"
+
+
+# --- Laderate-Fallback (1.0.16) ---------------------------------------------------
+from datetime import timedelta, timezone
+
+from custom_components.psacc_fahrtenbuch.laderate import ChargeRateTracker
+
+T0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+
+
+def _upd(t, at_min, rng, soc, status="in_progress", cloud=None):
+    return t.update(status, cloud, rng, soc, T0 + timedelta(minutes=at_min))
+
+
+def test_rate_cloud_value_wins():
+    t = ChargeRateTracker()
+    r = _upd(t, 0, 100, 50, cloud=6)
+    assert r["laderate"] == 6 and r["laderate_quelle"] == "cloud" and r["laderate_basis_min"] is None
+
+
+def test_rate_calculated_from_range_gain():
+    t = ChargeRateTracker()
+    assert _upd(t, 0, 100, 50)["laderate"] is None  # erster Punkt: noch kein Wert
+    r = _upd(t, 30, 106, 52)  # +6 km in 0,5 h
+    assert r["laderate"] == 12.0 and r["laderate_quelle"] == "berechnet" and r["laderate_basis_min"] == 30
+
+
+def test_rate_same_timestamp_is_no_update():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    _upd(t, 30, 106, 52)
+    r = _upd(t, 30, 140, 70)  # gleicher Zeitstempel: Wert bleibt
+    assert r["laderate"] == 12.0
+
+
+def test_rate_soc_fallback_when_range_flat():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    r = _upd(t, 60, 100, 52)  # Reichweite +0, SoC +2 % x (100/52) km pro %
+    assert r["laderate"] == pytest.approx(2 * 100 / 52, abs=0.1)
+
+
+def test_rate_implausible_holds_last_value():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    _upd(t, 30, 106, 52)
+    assert _upd(t, 60, 100, 52)["laderate"] == 12.0      # Reichweite sinkt, SoC gleich: halten
+    assert _upd(t, 62, 130, 60)["laderate"] == 12.0      # Abstand < 5 min: halten, Bezugspunkt bleibt
+    assert _upd(t, 300, 200, 80)["laderate"] == 12.0     # Abstand > 3 h: halten
+
+
+def test_rate_short_gaps_accumulate():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    _upd(t, 3, 101, 50)  # zu dicht
+    r = _upd(t, 6, 102, 51)  # 6 min seit Bezugspunkt, +2 km
+    assert r["laderate"] == 20.0
+
+
+def test_rate_not_charging_resets():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    _upd(t, 30, 106, 52)
+    r = _upd(t, 40, 106, 52, status="finished")
+    assert r["laderate"] is None and r["laderate_quelle"] is None
+    r = _upd(t, 50, 106, 52, status="disconnected", cloud=0)
+    assert r["laderate"] == 0 and r["laderate_quelle"] == "cloud"
+    assert _upd(t, 60, 110, 54)["laderate"] is None  # neuer Ladevorgang beginnt ohne Altwert
+
+
+def test_12v_batterie_raw_value_and_none():
+    assert parse_info({"battery": {"voltage": 75.5}})["12v_batterie"] == 75.5
+    p = parse_info({})
+    assert p["12v_batterie"] is None and p["batteriespannung"] is None

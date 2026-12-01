@@ -87,6 +87,7 @@ def parse_info(info: dict | None) -> dict[str, Any]:
         "soc": _num(energy.get("level"), int),
         "reichweite": _num(energy.get("autonomy"), int),
         "kilometerstand": _num(dig(info, "timed_odometer", "mileage")),
+        "12v_batterie": voltage,  # battery.voltage = Ladezustand der 12-V-Bordbatterie in % (psacc Issue 765)
         "batteriespannung": round(voltage * 4, 1) if voltage is not None else None,
         "umgebungstemperatur": _num(dig(info, "environment", "air", "temp")),
         "umgebungslicht": None if day is None else ("day" if day else "night"),

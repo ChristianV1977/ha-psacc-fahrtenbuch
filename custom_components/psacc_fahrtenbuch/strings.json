@@ -64,6 +64,9 @@
       "batteriespannung": {
         "name": "Battery voltage"
       },
+      "12v_batterie": {
+        "name": "12V battery"
+      },
       "soh": {
         "name": "Battery SOH"
       },
