@@ -12,7 +12,8 @@ EXPECTED = {
     "sensor.mokka_batterie_soc": "53",
     "sensor.mokka_reichweite": "118",
     "sensor.mokka_kilometerstand": "38061.2",
-    "sensor.mokka_batteriespannung": "242.0",  # 60.5 V x 4
+    "sensor.mokka_batteriespannung": "242.0",  # Altwert: 60.5 x 4
+    "sensor.mokka_12v_batterie": "60.5",
     "sensor.mokka_batterie_soh": "90",
     "sensor.mokka_umgebungstemperatur": "19.5",
     "sensor.mokka_umgebungslicht": "day",

@@ -14,7 +14,8 @@ FIX = pathlib.Path(__file__).parent / "fixtures"
 def test_parse_fixture():
     p = parse_info(json.loads((FIX / "vehicleinfo.json").read_text()))
     assert p["soc"] == 53 and p["reichweite"] == 118 and p["kilometerstand"] == 38061.2
-    assert p["batteriespannung"] == 242.0  # Spannung x4 wie bisher
+    assert p["batteriespannung"] == 242.0  # Altwert x4 wie bisher (veraltet)
+    assert p["12v_batterie"] == 60.5  # Rohwert in %
     assert p["zuendung"] == "Stop" and p["ladestatus"] == "disconnected" and p["lademodus"] == "none"
     assert p["angesteckt"] is True and p["umgebungslicht"] == "day"
     assert p["verbleibende_ladezeit"] == 0 and p["letztes_update"].year == 2026
@@ -269,3 +270,9 @@ def test_rate_not_charging_resets():
     r = _upd(t, 50, 106, 52, status="disconnected", cloud=0)
     assert r["laderate"] == 0 and r["laderate_quelle"] == "cloud"
     assert _upd(t, 60, 110, 54)["laderate"] is None  # neuer Ladevorgang beginnt ohne Altwert
+
+
+def test_12v_batterie_raw_value_and_none():
+    assert parse_info({"battery": {"voltage": 75.5}})["12v_batterie"] == 75.5
+    p = parse_info({})
+    assert p["12v_batterie"] is None and p["batteriespannung"] is None
