@@ -13,19 +13,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import PsaccClient, PsaccError
 from .const import (
     CONF_CAPACITY, CONF_GEOCODE, CONF_SCAN_INTERVAL, CONF_URL, CONF_USER_AGENT, CONF_VIN,
-    CONF_WAKEUP_CHARGE_ENTITY, CONF_WAKEUP_HOURLY, DEFAULT_CAPACITY, DEFAULT_SCAN_INTERVAL,
-    DEFAULT_URL, DEFAULT_USER_AGENT, DOMAIN,
+    DEFAULT_CAPACITY, DEFAULT_SCAN_INTERVAL, DEFAULT_URL, DEFAULT_USER_AGENT, DOMAIN,
 )
 
 
 def _runtime_schema(opts: dict[str, Any]) -> dict:
-    ent = {"description": {"suggested_value": opts.get(CONF_WAKEUP_CHARGE_ENTITY)}}
     return {
         vol.Required(CONF_SCAN_INTERVAL, default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
             selector.NumberSelector(selector.NumberSelectorConfig(min=10, max=600, unit_of_measurement="s", mode="box")),
-        vol.Required(CONF_WAKEUP_HOURLY, default=opts.get(CONF_WAKEUP_HOURLY, True)): bool,
-        vol.Optional(CONF_WAKEUP_CHARGE_ENTITY, **ent):
-            selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
         vol.Required(CONF_GEOCODE, default=opts.get(CONF_GEOCODE, True)): bool,
         vol.Required(CONF_USER_AGENT, default=opts.get(CONF_USER_AGENT, DEFAULT_USER_AGENT)): str,
     }
@@ -34,8 +29,8 @@ def _runtime_schema(opts: dict[str, Any]) -> dict:
 def _clean(opts: dict[str, Any]) -> dict[str, Any]:
     opts = dict(opts)
     opts[CONF_SCAN_INTERVAL] = int(opts[CONF_SCAN_INTERVAL])
-    if not opts.get(CONF_WAKEUP_CHARGE_ENTITY):
-        opts.pop(CONF_WAKEUP_CHARGE_ENTITY, None)
+    opts.pop("wakeup_stuendlich", None)  # Altoptionen (bis 1.0.12), Wakeup gibt es hier nicht mehr
+    opts.pop("wakeup_bei_ladeende_entity", None)
     return opts
 
 

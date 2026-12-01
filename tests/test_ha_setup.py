@@ -9,7 +9,7 @@ from custom_components.psacc_fahrtenbuch.const import DOMAIN
 
 async def test_setup_unload(hass, setup):
     assert setup.state is ConfigEntryState.LOADED
-    for svc in ("hinweis_setzen", "soc_anstieg_setzen", "fahrten_abfragen", "fahrt_hinzufuegen", "auswahl_setzen", "wakeup"):
+    for svc in ("hinweis_setzen", "soc_anstieg_setzen", "fahrten_abfragen", "fahrt_hinzufuegen", "auswahl_setzen"):
         assert hass.services.has_service(DOMAIN, svc)
     assert await hass.config_entries.async_unload(setup.entry_id)
     await hass.async_block_till_done()
@@ -52,7 +52,7 @@ async def test_service_without_loaded_entry(hass, setup):
     import pytest
     await hass.config_entries.async_unload(setup.entry_id)
     with pytest.raises(ServiceValidationError):
-        await hass.services.async_call(DOMAIN, "wakeup", {}, blocking=True)
+        await hass.services.async_call(DOMAIN, "auswahl_setzen", {}, blocking=True)
 
 
 async def test_diagnostics_redacts(hass, setup):

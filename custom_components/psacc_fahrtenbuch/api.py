@@ -54,13 +54,8 @@ class PsaccClient:
         return await self._get(f"/battery/soh/{self._v}") or {}
 
     async def charge_control(self, **params: Any) -> dict:
-        query = {"vin": self.vin, **params}
-        if not params:
-            query["always_check"] = "true"
-        return await self._get("/charge_control", query) or {}
-
-    async def wakeup(self) -> None:
-        await self._get(f"/wakeup/{self._v}")
+        # reiner Lesezugriff ohne Parameter; kein always_check (psacc 3.7.x wertet es nicht aus)
+        return await self._get("/charge_control", {"vin": self.vin, **params}) or {}
 
     async def horn(self, count: int = 3) -> None:
         await self._get(f"/horn/{self._v}/{count}")
