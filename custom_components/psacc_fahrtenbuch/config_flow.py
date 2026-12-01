@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import PsaccClient, PsaccError
 from .const import (
     CONF_CAPACITY, CONF_GEOCODE, CONF_SCAN_INTERVAL, CONF_URL, CONF_USER_AGENT, CONF_VIN,
-    CONF_WAKEUP_HOURLY, DEFAULT_CAPACITY, DEFAULT_SCAN_INTERVAL,
+    CONF_WAKEUP_HOURLY, CONF_WAKEUP_THRESHOLD, DEFAULT_WAKEUP_THRESHOLD, DEFAULT_CAPACITY, DEFAULT_SCAN_INTERVAL,
     DEFAULT_URL, DEFAULT_USER_AGENT, DOMAIN,
 )
 
@@ -23,6 +23,8 @@ def _runtime_schema(opts: dict[str, Any]) -> dict:
         vol.Required(CONF_SCAN_INTERVAL, default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
             selector.NumberSelector(selector.NumberSelectorConfig(min=10, max=600, unit_of_measurement="s", mode="box")),
         vol.Required(CONF_WAKEUP_HOURLY, default=opts.get(CONF_WAKEUP_HOURLY, True)): bool,
+        vol.Required(CONF_WAKEUP_THRESHOLD, default=opts.get(CONF_WAKEUP_THRESHOLD, DEFAULT_WAKEUP_THRESHOLD)):
+            selector.NumberSelector(selector.NumberSelectorConfig(min=15, max=60, unit_of_measurement="min", mode="box")),
         vol.Required(CONF_GEOCODE, default=opts.get(CONF_GEOCODE, True)): bool,
         vol.Required(CONF_USER_AGENT, default=opts.get(CONF_USER_AGENT, DEFAULT_USER_AGENT)): str,
     }
@@ -31,6 +33,7 @@ def _runtime_schema(opts: dict[str, Any]) -> dict:
 def _clean(opts: dict[str, Any]) -> dict[str, Any]:
     opts = dict(opts)
     opts[CONF_SCAN_INTERVAL] = int(opts[CONF_SCAN_INTERVAL])
+    opts[CONF_WAKEUP_THRESHOLD] = int(opts[CONF_WAKEUP_THRESHOLD])
     opts.pop("wakeup_bei_ladeende_entity", None)  # Altoption (bis 1.0.12), Wecken bei Ladeende entfaellt
     return opts
 

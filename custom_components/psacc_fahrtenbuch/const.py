@@ -20,7 +20,10 @@ CONF_URL = "url"
 CONF_VIN = "vin"
 CONF_CAPACITY = "kapazitaet_kwh"
 CONF_SCAN_INTERVAL = "scan_interval"
-CONF_WAKEUP_HOURLY = "wakeup_stuendlich"
+CONF_WAKEUP_HOURLY = "wakeup_stuendlich"  # Name bleibt (bestehende Eintraege), bedeutet jetzt "Automatisch wecken"
+CONF_WAKEUP_THRESHOLD = "wakeup_schwelle_min"
+DEFAULT_WAKEUP_THRESHOLD = 30  # min
+WAKEUP_CHECK_MINUTES = 5
 CONF_GEOCODE = "geocoding"
 CONF_USER_AGENT = "user_agent"
 
@@ -32,7 +35,6 @@ DEFAULT_USER_AGENT = "ha-psacc-fahrtenbuch (Home Assistant custom integration)"
 SOH_INTERVAL = 3600  # s
 CHARGE_CONTROL_INTERVAL = 900  # s
 SOC_RESYNC_DELAY = 90  # s nach Zuendung: SoC-Startwert nachreichen
-WAKEUP_STALE_SECONDS = 3600  # stuendlicher Wakeup nur bei Cloud-Daten aelter als 60 min
 FRESH_SECONDS = 1800  # Cloud-Daten aelter als 30 min -> Hinweis
 GEOCODE_MIN_INTERVAL = 1.0  # s, Nominatim-Nutzungsrichtlinie
 

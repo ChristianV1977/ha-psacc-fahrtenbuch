@@ -18,7 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import PsaccError
 from .const import (
-    WAKEUP_STALE_SECONDS,
+    DEFAULT_WAKEUP_THRESHOLD, WAKEUP_CHECK_MINUTES, CONF_WAKEUP_THRESHOLD,
     CONF_GEOCODE, CONF_USER_AGENT, CONF_WAKEUP_HOURLY, CONF_CAPACITY,
     DEFAULT_CAPACITY, DEFAULT_USER_AGENT, EVENT_TRIP, GEOCODE_MIN_INTERVAL, SIGNAL_VIEWS, SOC_RESYNC_DELAY,
 )
@@ -50,6 +50,7 @@ class Manager:
         self._geo_last = 0.0
         self._unsub: list[CALLBACK_TYPE] = []
         self._resync: CALLBACK_TYPE | None = None
+        self._last_wake: datetime | None = None
 
     # --- Lebenszyklus ----------------------------------------------------
     async def async_setup(self) -> None:
@@ -73,7 +74,7 @@ class Manager:
             self.hass.async_create_task(self._end())
         opts = self.entry.options
         if opts.get(CONF_WAKEUP_HOURLY, True):
-            self._unsub.append(async_track_time_change(self.hass, self._wakeup_cb, minute=0, second=0))
+            self._unsub.append(async_track_time_change(self.hass, self._wakeup_cb, minute=range(0, 60, WAKEUP_CHECK_MINUTES), second=0))
         # taeglich: Monatsansicht/Gesamt neu (Monatswechsel)
         self._unsub.append(async_track_time_change(self.hass, self._midnight_cb, hour=0, minute=5, second=0))
 
@@ -161,6 +162,7 @@ class Manager:
     # --- Wakeup ----------------------------------------------------------
     async def async_wakeup(self) -> None:
         """Button/Service: Fehler (auch Rate-Limit-Antwort) als HomeAssistantError sichtbar machen."""
+        self._last_wake = dt_util.utcnow()  # auch ein Fehlversuch verbraucht Rate-Limit
         try:
             await self.coordinator.client.wakeup()
         except PsaccError as err:
@@ -171,10 +173,14 @@ class Manager:
         p = (self.coordinator.data or {}).get("p", {})
         lu = p.get("letztes_update")
         if p.get("ladestatus") == "in_progress":
-            _LOGGER.debug("Stuendlicher Wakeup uebersprungen: Fahrzeug laedt (psacc weckt selbst)")
+            _LOGGER.debug("Wakeup uebersprungen: Fahrzeug laedt (psacc weckt selbst)")
             return
-        if lu is not None and (dt_util.now() - lu).total_seconds() <= WAKEUP_STALE_SECONDS:
-            _LOGGER.debug("Stuendlicher Wakeup uebersprungen: Cloud-Daten juenger als 60 min")
+        limit = int(self.entry.options.get(CONF_WAKEUP_THRESHOLD, DEFAULT_WAKEUP_THRESHOLD)) * 60
+        if lu is not None and (dt_util.now() - lu).total_seconds() <= limit:
+            _LOGGER.debug("Wakeup uebersprungen: Cloud-Daten juenger als Schwelle")
+            return
+        if self._last_wake is not None and (dt_util.utcnow() - self._last_wake).total_seconds() < limit:
+            _LOGGER.debug("Wakeup uebersprungen: letzter Weckversuch juenger als Schwelle")
             return
         try:
             await self.async_wakeup()

@@ -243,13 +243,25 @@ async def _hourly(hass, freezer, at):
     await hass.async_block_till_done()
 
 
-async def test_hourly_wakeup_only_when_cloud_data_stale(hass, setup, psacc, freezer):
+async def test_wakeup_only_when_cloud_data_older_than_threshold(hass, setup, psacc, freezer):
     assert psacc.calls("/wakeup/") == []
-    await _hourly(hass, freezer, "2026-01-01 12:30:00+00:00")  # Daten 12:00 -> 30 min alt
+    await _hourly(hass, freezer, "2026-01-01 12:25:00+00:00")  # Daten 12:00 -> 25 min alt, Schwelle 30
     assert psacc.calls("/wakeup/") == []
-    await _hourly(hass, freezer, "2026-01-01 13:00:00+00:00")  # genau 60 min: noch nicht aelter
+    await _hourly(hass, freezer, "2026-01-01 12:35:00+00:00")  # 35 min alt
+    assert len(psacc.calls("/wakeup/")) == 1
+    await _hourly(hass, freezer, "2026-01-01 13:00:00+00:00")  # Daten weiter alt, aber Abkuehlzeit (25 min < 30)
+    assert len(psacc.calls("/wakeup/")) == 1
+    await _hourly(hass, freezer, "2026-01-01 13:05:00+00:00")  # 30 min seit Versuch
+    assert len(psacc.calls("/wakeup/")) == 2
+
+
+async def test_wakeup_threshold_option(hass, entry, psacc, freezer):
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "wakeup_schwelle_min": 45})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _hourly(hass, freezer, "2026-01-01 12:40:00+00:00")  # 40 min < 45
     assert psacc.calls("/wakeup/") == []
-    await _hourly(hass, freezer, "2026-01-01 14:00:00+00:00")  # 120 min alt
+    await _hourly(hass, freezer, "2026-01-01 12:50:00+00:00")
     assert len(psacc.calls("/wakeup/")) == 1
 
 

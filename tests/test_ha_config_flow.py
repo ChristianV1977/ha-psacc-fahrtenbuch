@@ -33,7 +33,7 @@ async def test_full_flow(hass, psacc):
     assert result["title"] == "Mokka"
     assert result["data"] == {"url": BASE, "vin": VIN}
     assert result["options"] == {
-        "scan_interval": 25, "wakeup_stuendlich": False, "geocoding": False,
+        "scan_interval": 25, "wakeup_stuendlich": False, "wakeup_schwelle_min": 30, "geocoding": False,
         "user_agent": "test-agent/1.0", "kapazitaet_kwh": 50.0,
     }
     assert isinstance(result["options"]["scan_interval"], int)  # NumberSelector liefert float
