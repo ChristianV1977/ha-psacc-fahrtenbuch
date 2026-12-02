@@ -22,6 +22,8 @@
           "scan_interval": "Polling interval",
           "wakeup_stuendlich": "Wake automatically",
           "wakeup_schwelle_min": "Wake automatically when cloud data is older than (minutes, 15-60)",
+          "wakeup_12v_min": "12V battery low below (%, 30-80)",
+          "wakeup_schwelle_12v_min": "Wake when 12V battery is low and cloud data is older than (minutes, 30-240)",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }
@@ -44,6 +46,8 @@
           "scan_interval": "Polling interval",
           "wakeup_stuendlich": "Wake automatically",
           "wakeup_schwelle_min": "Wake automatically when cloud data is older than (minutes, 15-60)",
+          "wakeup_12v_min": "12V battery low below (%, 30-80)",
+          "wakeup_schwelle_12v_min": "Wake when 12V battery is low and cloud data is older than (minutes, 30-240)",
           "geocoding": "Resolve places via Nominatim",
           "user_agent": "User-Agent (Nominatim)"
         }

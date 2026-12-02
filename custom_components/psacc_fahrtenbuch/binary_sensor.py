@@ -46,6 +46,12 @@ class FreshSensor(CarEntity, BinarySensorEntity):
         lu = self.p.get("letztes_update")
         return None if lu is None else is_fresh(lu, dt_util.utcnow())
 
+    @property
+    def extra_state_attributes(self):
+        m = self.entry.runtime_data.manager  # Auto-Wake-Diagnose (Zaehler gilt seit HA-Start)
+        return {"auto_wake_modus": m.auto_wake_mode, "auto_wake_schwelle_min": m.auto_wake_threshold_min, "auto_wake_anzahl": m.auto_wake_count,
+                "auto_wake_letzter": m.auto_wake_last.isoformat() if m.auto_wake_last else None}
+
 
 class TripActive(BookEntity, BinarySensorEntity):
     _attr_icon = "mdi:car-clock"
