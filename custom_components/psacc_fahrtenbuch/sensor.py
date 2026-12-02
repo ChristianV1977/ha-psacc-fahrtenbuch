@@ -75,6 +75,8 @@ class CarSensor(CarEntity, SensorEntity):
             attrs = {"quelle": self.p["laderate_quelle"]}
             if self.p.get("laderate_basis_min") is not None:
                 attrs["basis_minuten"] = self.p["laderate_basis_min"]
+            if self.p.get("laderate_methode"):
+                attrs["methode"] = self.p["laderate_methode"]
             return attrs
         return None
 

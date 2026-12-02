@@ -18,7 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import PsaccError
 from .const import (
-    DEFAULT_WAKEUP_THRESHOLD, WAKEUP_CHECK_MINUTES, CONF_WAKEUP_THRESHOLD,
+    DEFAULT_WAKEUP_THRESHOLD, WAKEUP_CHECK_MINUTES, CONF_WAKEUP_THRESHOLD, CONF_WAKEUP_12V_MIN, DEFAULT_WAKEUP_12V_MIN, CONF_WAKEUP_12V_THRESHOLD, DEFAULT_WAKEUP_12V_THRESHOLD,
     CONF_GEOCODE, CONF_USER_AGENT, CONF_WAKEUP_HOURLY, CONF_CAPACITY,
     DEFAULT_CAPACITY, DEFAULT_USER_AGENT, EVENT_TRIP, GEOCODE_MIN_INTERVAL, SIGNAL_VIEWS, SOC_RESYNC_DELAY,
 )
@@ -51,6 +51,10 @@ class Manager:
         self._unsub: list[CALLBACK_TYPE] = []
         self._resync: CALLBACK_TYPE | None = None
         self._last_wake: datetime | None = None
+        self.auto_wake_mode = "normal"  # "sparsam": 12-V-Batterie schwach, laengere Schwelle
+        self.auto_wake_threshold_min = DEFAULT_WAKEUP_THRESHOLD
+        self.auto_wake_count = 0
+        self.auto_wake_last: datetime | None = None
 
     # --- Lebenszyklus ----------------------------------------------------
     async def async_setup(self) -> None:
@@ -172,10 +176,18 @@ class Manager:
     async def _async_hourly_wakeup(self) -> None:
         p = (self.coordinator.data or {}).get("p", {})
         lu = p.get("letztes_update")
+        v12 = p.get("12v_batterie")
+        base = int(self.entry.options.get(CONF_WAKEUP_THRESHOLD, DEFAULT_WAKEUP_THRESHOLD))
+        low = v12 is not None and v12 < int(self.entry.options.get(CONF_WAKEUP_12V_MIN, DEFAULT_WAKEUP_12V_MIN))
+        minutes = max(base, int(self.entry.options.get(CONF_WAKEUP_12V_THRESHOLD, DEFAULT_WAKEUP_12V_THRESHOLD))) if low else base
+        mode = "sparsam" if low else "normal"
+        if mode != self.auto_wake_mode:
+            _LOGGER.info("Auto-Wake-Modus %s: 12-V-Batterie %s %%, Schwelle %s min", mode, v12, minutes)
+        self.auto_wake_mode, self.auto_wake_threshold_min = mode, minutes
         if p.get("ladestatus") == "in_progress":
             _LOGGER.debug("Wakeup uebersprungen: Fahrzeug laedt (psacc weckt selbst)")
             return
-        limit = int(self.entry.options.get(CONF_WAKEUP_THRESHOLD, DEFAULT_WAKEUP_THRESHOLD)) * 60
+        limit = minutes * 60
         if lu is not None and (dt_util.now() - lu).total_seconds() <= limit:
             _LOGGER.debug("Wakeup uebersprungen: Cloud-Daten juenger als Schwelle")
             return
@@ -185,7 +197,10 @@ class Manager:
         try:
             await self.async_wakeup()
         except HomeAssistantError:
-            pass  # bereits als Warnung geloggt
+            return  # bereits als Warnung geloggt
+        self.auto_wake_count += 1
+        self.auto_wake_last = dt_util.utcnow()
+        _LOGGER.debug("Auto-Wake erfolgreich (Nr. %s)", self.auto_wake_count)
 
     @callback
     def _wakeup_cb(self, _now: datetime) -> None:

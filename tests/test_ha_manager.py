@@ -367,3 +367,18 @@ async def test_laderate_fallback_entity(hass, setup, psacc):
     await hass.async_block_till_done()
     st = hass.states.get("sensor.mokka_laderate")
     assert st.state == "12.0" and st.attributes["quelle"] == "berechnet" and st.attributes["basis_minuten"] == 30
+
+
+async def test_wakeup_sparsam_when_12v_low(hass, setup, psacc, freezer):
+    psacc.info["battery"]["voltage"] = 40  # unter 50 %
+    await setup.runtime_data.coordinator.async_refresh()
+    await _hourly(hass, freezer, "2026-01-01 12:35:00+00:00")  # 35 min alt, sparsame Schwelle 90
+    assert psacc.calls("/wakeup/") == []
+    m = setup.runtime_data.manager
+    assert (m.auto_wake_mode, m.auto_wake_threshold_min) == ("sparsam", 90)
+    await _hourly(hass, freezer, "2026-01-01 13:35:00+00:00")  # 95 min alt
+    assert len(psacc.calls("/wakeup/")) == 1 and m.auto_wake_count == 1 and m.auto_wake_last is not None
+    psacc.info["battery"]["voltage"] = 55  # wieder ueber der Grenze
+    await setup.runtime_data.coordinator.async_refresh()
+    await _hourly(hass, freezer, "2026-01-01 14:10:00+00:00")  # Daten alt, Abkuehlzeit 30 min vorbei
+    assert m.auto_wake_mode == "normal" and len(psacc.calls("/wakeup/")) == 2

@@ -64,12 +64,16 @@ def flow(de):
          "kapazitaet_kwh": t("Angenommene nutzbare Akkukapazität", "Assumed usable battery capacity"),
          "scan_interval": t("Abfrageintervall", "Polling interval"), "wakeup_stuendlich": t("Automatisch wecken", "Wake automatically"),
          "wakeup_schwelle_min": t("Automatisch wecken, wenn Cloud-Daten älter als (Minuten, 15-60)", "Wake automatically when cloud data is older than (minutes, 15-60)"),
+         "wakeup_12v_min": t("12-V-Batterie niedrig unter (%, 30-80)", "12V battery low below (%, 30-80)"),
+         "wakeup_schwelle_12v_min": t("Wecken bei niedriger 12-V-Batterie, wenn Cloud-Daten älter als (Minuten, 30-240)", "Wake when 12V battery is low and cloud data is older than (minutes, 30-240)"),
          "geocoding": t("Orte per Nominatim auflösen", "Resolve places via Nominatim"), "user_agent": "User-Agent (Nominatim)"}}},
       "error": {"cannot_connect": t("psacc nicht erreichbar.", "Cannot reach psacc."), "no_vehicles": t("psacc meldet kein Fahrzeug.", "psacc reports no vehicle.")},
       "abort": {"already_configured": t("Fahrzeug ist bereits eingerichtet.", "Vehicle already configured."), "single_instance_allowed": t("Nur ein Eintrag möglich.", "Only one entry allowed.")}},
      "options": {"step": {"init": {"title": t("Optionen", "Options"), "data": {
          "scan_interval": t("Abfrageintervall", "Polling interval"), "wakeup_stuendlich": t("Automatisch wecken", "Wake automatically"),
          "wakeup_schwelle_min": t("Automatisch wecken, wenn Cloud-Daten älter als (Minuten, 15-60)", "Wake automatically when cloud data is older than (minutes, 15-60)"),
+         "wakeup_12v_min": t("12-V-Batterie niedrig unter (%, 30-80)", "12V battery low below (%, 30-80)"),
+         "wakeup_schwelle_12v_min": t("Wecken bei niedriger 12-V-Batterie, wenn Cloud-Daten älter als (Minuten, 30-240)", "Wake when 12V battery is low and cloud data is older than (minutes, 30-240)"),
          "geocoding": t("Orte per Nominatim auflösen", "Resolve places via Nominatim"), "user_agent": "User-Agent (Nominatim)"}}}},
      "entity": entities(0 if de else 1),
      "services": {k: {"name": n, "description": dsc} for k, (n, dsc) in {

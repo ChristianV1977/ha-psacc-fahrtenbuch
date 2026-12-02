@@ -222,54 +222,53 @@ def test_rate_cloud_value_wins():
     assert r["laderate"] == 6 and r["laderate_quelle"] == "cloud" and r["laderate_basis_min"] is None
 
 
-def test_rate_calculated_from_range_gain():
+def test_rate_from_soc_gain_needs_30_min_basis():
     t = ChargeRateTracker()
-    assert _upd(t, 0, 100, 50)["laderate"] is None  # erster Punkt: noch kein Wert
-    r = _upd(t, 30, 106, 52)  # +6 km in 0,5 h
-    assert r["laderate"] == 12.0 and r["laderate_quelle"] == "berechnet" and r["laderate_basis_min"] == 30
+    assert _upd(t, 0, 100, 50)["laderate"] is None
+    assert _upd(t, 20, 104, 51)["laderate"] is None  # Basis < 30 min
+    r = _upd(t, 40, 108, 52)  # +2 % in 40 min, Reichweite/% ~ 2,0
+    assert r["laderate"] == pytest.approx(2 / (40 / 60) * 2.0, abs=0.1)
+    assert (r["laderate_quelle"], r["laderate_methode"], r["laderate_basis_min"]) == ("berechnet", "soc", 40)
+
+
+def test_rate_holds_without_soc_gain_and_ignores_range_gain():
+    t = ChargeRateTracker()
+    _upd(t, 0, 100, 50)
+    r = _upd(t, 40, 108, 52)
+    v = r["laderate"]
+    assert _upd(t, 50, 140, 50)["laderate"] == v  # SoC wieder auf Ausgangswert (dSoC 0): halten
+    t2 = ChargeRateTracker()
+    _upd(t2, 0, 100, 50)
+    assert _upd(t2, 60, 130, 50)["laderate"] is None  # nur Reichweite gestiegen: kein Wert
 
 
 def test_rate_same_timestamp_is_no_update():
     t = ChargeRateTracker()
     _upd(t, 0, 100, 50)
-    _upd(t, 30, 106, 52)
-    r = _upd(t, 30, 140, 70)  # gleicher Zeitstempel: Wert bleibt
-    assert r["laderate"] == 12.0
+    v = _upd(t, 40, 108, 52)["laderate"]
+    assert _upd(t, 40, 140, 70)["laderate"] == v
 
 
-def test_rate_soc_fallback_when_range_flat():
+def test_rate_real_values_2026_12_02():
+    """Echte Cloud-Updates vom 02.12. (Laden ca. 1,25 kW, SoC 83->85): erwartet ca. 4-7 km/h."""
     t = ChargeRateTracker()
-    _upd(t, 0, 100, 50)
-    r = _upd(t, 60, 100, 52)  # Reichweite +0, SoC +2 % x (100/52) km pro %
-    assert r["laderate"] == pytest.approx(2 * 100 / 52, abs=0.1)
-
-
-def test_rate_implausible_holds_last_value():
-    t = ChargeRateTracker()
-    _upd(t, 0, 100, 50)
-    _upd(t, 30, 106, 52)
-    assert _upd(t, 60, 100, 52)["laderate"] == 12.0      # Reichweite sinkt, SoC gleich: halten
-    assert _upd(t, 62, 130, 60)["laderate"] == 12.0      # Abstand < 5 min: halten, Bezugspunkt bleibt
-    assert _upd(t, 300, 200, 80)["laderate"] == 12.0     # Abstand > 3 h: halten
-
-
-def test_rate_short_gaps_accumulate():
-    t = ChargeRateTracker()
-    _upd(t, 0, 100, 50)
-    _upd(t, 3, 101, 50)  # zu dicht
-    r = _upd(t, 6, 102, 51)  # 6 min seit Bezugspunkt, +2 km
-    assert r["laderate"] == 20.0
+    base = datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc)
+    pts = [(0, 200, 83), (12, 204, 83), (14, 206, 83), (26, 208, 84), (40, 212, 84), (54, 216, 85)]
+    for m, rng, soc in pts:
+        r = t.update("in_progress", None, rng, soc, base + timedelta(minutes=m))
+    assert 4 <= r["laderate"] <= 7, r
+    assert r["laderate_basis_min"] == 54
 
 
 def test_rate_not_charging_resets():
     t = ChargeRateTracker()
     _upd(t, 0, 100, 50)
-    _upd(t, 30, 106, 52)
-    r = _upd(t, 40, 106, 52, status="finished")
+    assert _upd(t, 40, 108, 52)["laderate"] is not None
+    r = _upd(t, 50, 108, 52, status="finished")
     assert r["laderate"] is None and r["laderate_quelle"] is None
-    r = _upd(t, 50, 106, 52, status="disconnected", cloud=0)
+    r = _upd(t, 60, 108, 52, status="disconnected", cloud=0)
     assert r["laderate"] == 0 and r["laderate_quelle"] == "cloud"
-    assert _upd(t, 60, 110, 54)["laderate"] is None  # neuer Ladevorgang beginnt ohne Altwert
+    assert _upd(t, 70, 110, 54)["laderate"] is None
 
 
 def test_12v_batterie_raw_value_and_none():
