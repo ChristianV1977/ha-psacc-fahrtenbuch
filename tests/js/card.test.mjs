@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   resolveEntities, formatDuration, formatNumber, chargeInfo, hasNoData, plugColor, socColor, batteryIcon,
   stepLimit, normalizeConfig, isValid, formatUpdated, LAYOUT, stackStyle, headerParts, symbolsStyle, noticeStyle, climateVisual,
-  plugTitle, climateAction, pendingStatus, precondLine,
+  plugTitle, climateAction, pendingStatus, precondLine, applyExternalCharging,
 } from "../../custom_components/psacc_fahrtenbuch/frontend/psacc-fahrzeug-card.js";
 
 const ent = (entity_id, translation_key, device_id = "dev1", platform = "psacc_fahrtenbuch") =>
@@ -200,4 +200,21 @@ test("Vorklima-Zeile: Status ausser aus/laeuft, beim Lauf nur Minuten", () => {
   assert.equal(precondLine(st("laeuft"), st("14")), "14 min");
   assert.equal(precondLine(st("laeuft"), st("unknown")), "");
   assert.equal(precondLine(st("unavailable"), st("14")), "");
+});
+
+test("Externer Ladestatus (entities.charging): ODER-Verknuepfung, Vergleichswert, failure bleibt", () => {
+  const st = (state) => ({ state, attributes: {} });
+  const base = { charge_status: st("idle"), plug: st("off") };
+  const on = applyExternalCharging({ ...base, charging: st("on") }, {});
+  assert.equal(on.charge_status.state, "in_progress");
+  assert.equal(on.plug.state, "on");
+  assert.match(plugColor(on.plug, on.charge_status), /success/);
+  assert.equal(chargeInfo(on.charge_status, undefined, undefined, "de"), "Lädt");
+  const off = { ...base, charging: st("off"), charge_status: st("in_progress") };
+  assert.equal(applyExternalCharging(off, {}).charge_status.state, "in_progress");
+  assert.equal(applyExternalCharging({ ...base, charging: st("unavailable") }, {}).charge_status.state, "idle");
+  assert.equal(applyExternalCharging({ ...base, charging: st("charging") }, { charging_state: "charging" }).charge_status.state, "in_progress");
+  assert.equal(applyExternalCharging({ ...base, charging: st("on") }, { charging_state: "charging" }).charge_status.state, "idle");
+  assert.equal(applyExternalCharging({ ...base, charge_status: st("failure"), charging: st("on") }, {}).charge_status.state, "failure");
+  assert.equal(applyExternalCharging(base, {}), base);
 });

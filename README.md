@@ -45,6 +45,8 @@ config_entry_id: <ID des Eintrags>   # oder device_id; im Editor per Dropdown
 # entities:          # optionaler Override je Element
 #   soc: sensor.mokka_batterie_soc
 #   range, odometer, charge_status, charge_time, charge_rate, updated, plug, limit, climate
+#   charging: binary_sensor.wallbox_laedt   # optional, externe Quelle fuer "laedt" (z. B. Wallbox); gilt bei "on"
+# charging_state: on   # optional, Vergleichswert fuer charging (z. B. in_progress bei einem Sensor)
 ```
 
 **Eigenes Foto:** Bild unter `<config>/www/` ablegen (z. B. `www/mokka.jpg`) und `image: /local/mokka.jpg` setzen (Format 4:3 empfohlen).
