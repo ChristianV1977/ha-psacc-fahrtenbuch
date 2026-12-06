@@ -2,7 +2,7 @@
  * ES-Modul ohne Build. Lit wird aus Home Assistant bezogen. Die reinen Funktionen sind exportiert
  * (Tests: tests/js/card.test.mjs, nur Entwicklung). */
 
-export const CARD_VERSION = "1.0.10";
+export const CARD_VERSION = "1.0.18";
 const HOLD_MS = 700;
 export const DOMAIN = "psacc_fahrtenbuch";
 export const DEFAULT_IMAGE = "/psacc_fahrtenbuch/frontend/fahrzeug.svg";
@@ -18,6 +18,8 @@ export const ELEMENTS = {
   charge_time: ["sensor", "verbleibende_ladezeit", ["verbleibende_ladezeit"]],
   updated: ["sensor", "letztes_update", ["letztes_update"]],
   plug: ["binary_sensor", "angesteckt", ["angesteckt"]],
+  // Optional, nur per entities.charging (externe Quelle, z. B. Wallbox); kein Auto-Match
+  charging: ["binary_sensor", "_extern_", []],
   limit: ["number", "ladelimit", ["ladelimit"]],
   climate: ["switch", "vorklimatisierung", ["vorklimatisierung"]],
   precond_state: ["sensor", "vorklimatisierung_zustand", ["vorklimatisierung_zustand"]],
@@ -86,6 +88,18 @@ export function resolveEntities(hass, config) {
     }
     if (hit) out[el] = hit.entity_id;
   }
+  return out;
+}
+
+/** Externer Ladestatus (entities.charging): "on" bzw. config.charging_state ist gleich dem Zustand.
+ * Ersetzt bei Treffer den psacc-Status durch "in_progress" (ODER-Verknuepfung; psacc "failure" bleibt) und
+ * nimmt den Stecker als angesteckt an. Ohne Option unveraendert. */
+export function applyExternalCharging(S, config) {
+  const ext = S.charging;
+  if (!isValid(ext) || ext.state !== (config.charging_state || "on")) return S;
+  const out = { ...S };
+  if (!(isValid(S.charge_status) && S.charge_status.state === "failure")) out.charge_status = { state: "in_progress", attributes: {} };
+  if (!isValid(S.plug) || S.plug.state !== "on") out.plug = { state: "on", attributes: {} };
   return out;
 }
 
@@ -349,7 +363,7 @@ if (typeof window !== "undefined" && typeof customElements !== "undefined") {
       render() {
         if (!this._config || !this.hass) return html``;
         const c = this._config, ids = this._ids;
-        const S = Object.fromEntries(Object.keys(ELEMENTS).map((k) => [k, this._st(k)]));
+        const S = applyExternalCharging(Object.fromEntries(Object.keys(ELEMENTS).map((k) => [k, this._st(k)])), c);
         const nodata = hasNoData(S);
         const dim = nodata ? "dim" : "";
         const grey = "var(--disabled-text-color, #9e9e9e)";
